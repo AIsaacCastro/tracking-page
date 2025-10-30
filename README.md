@@ -1,0 +1,399 @@
+# B2B Order Tracking System
+
+A complete order tracking application for B2B sales with customer authentication via CAPTCHA, order listing, and detailed order views.
+
+## Features
+
+- **Customer Authentication**: Secure login with Google reCAPTCHA v2
+- **Order Listing**: Grid view showing all active orders with key information
+- **Order Details**: Detailed view of order items with pricing
+- **Responsive Design**: Works on desktop and mobile devices
+- **Status Tracking**: Real-time order status updates
+- **Portuguese Interface**: Complete UI in Brazilian Portuguese
+
+## Tech Stack
+
+### Backend
+- Node.js with Express
+- MySQL database
+- Google reCAPTCHA verification
+- In-memory caching with 2-hour TTL
+- RESTful API architecture
+
+### Frontend
+- React 18
+- React Router v6 for navigation
+- Google reCAPTCHA v2 integration
+- Axios for API calls
+- CSS3 with modern styling
+
+## Project Structure
+
+```
+tracking-page/
+├── backend/
+│   ├── src/
+│   │   ├── config/
+│   │   │   └── database.js          # Database connection
+│   │   ├── middleware/
+│   │   │   └── captcha.js           # CAPTCHA verification middleware
+│   │   ├── models/
+│   │   │   └── Order.js             # Order data model
+│   │   ├── routes/
+│   │   │   └── orders.js            # Order API routes
+│   │   ├── utils/
+│   │   │   └── cache.js             # In-memory cache utility
+│   │   └── server.js                # Express server
+│   ├── database_schema.sql          # Database schema with sample data
+│   ├── package.json
+│   └── .env.example
+│
+└── frontend/
+    ├── public/
+    │   └── index.html
+    ├── src/
+    │   ├── pages/
+    │   │   ├── Login.js             # Login page with CAPTCHA
+    │   │   ├── Login.css
+    │   │   ├── Orders.js            # Orders list page
+    │   │   ├── Orders.css
+    │   │   ├── OrderDetails.js      # Order details page
+    │   │   └── OrderDetails.css
+    │   ├── services/
+    │   │   └── api.js               # API service
+    │   ├── App.js
+    │   ├── App.css
+    │   ├── index.js
+    │   └── index.css
+    ├── package.json
+    └── .env.example
+```
+
+## Setup Instructions
+
+You can run this application using either **Docker** (recommended) or **manual setup**.
+
+### Option 1: Docker Setup (Recommended)
+
+#### Prerequisites
+
+- Docker and Docker Compose
+- Google reCAPTCHA keys (get them from https://www.google.com/recaptcha/admin)
+
+#### Steps
+
+1. Clone the repository and navigate to the project directory
+
+2. Create `.env` file from the example:
+```bash
+cp .env.docker .env
+```
+
+3. Configure the `.env` file with your values:
+```env
+# Node Environment
+NODE_ENV=production
+
+# Database Configuration
+DB_USER=root
+DB_PASSWORD=secure_password_here
+DB_NAME=order_tracking
+
+# Google reCAPTCHA
+RECAPTCHA_SECRET_KEY=your_recaptcha_secret_key_here
+
+# Frontend Configuration
+REACT_APP_API_URL=http://localhost:3001/api
+REACT_APP_RECAPTCHA_SITE_KEY=your_recaptcha_site_key_here
+```
+
+4. Start all services with Docker Compose:
+```bash
+docker-compose up -d
+```
+
+This will start:
+- MySQL database on port 3306 (with persistent volume)
+- Backend API on port 3001
+- Frontend on port 80
+
+5. Access the application at `http://localhost`
+
+6. Stop the services:
+```bash
+docker-compose down
+```
+
+7. To stop and remove volumes (including database data):
+```bash
+docker-compose down -v
+```
+
+#### Docker Features
+
+- **Persistent Database**: MySQL data is stored in a named volume (`mysql_data`) that persists across container restarts
+- **Auto-initialization**: Database schema and sample data are automatically loaded on first startup
+- **Health Checks**: Backend waits for database to be healthy before starting
+- **Isolated Network**: All services communicate on a private Docker network
+- **Production Ready**: Frontend is served via Nginx with optimized static file serving
+
+---
+
+### Option 2: Manual Setup
+
+#### Prerequisites
+
+- Node.js 14+ and npm
+- MySQL 5.7+ or MariaDB
+- Google reCAPTCHA keys (get them from https://www.google.com/recaptcha/admin)
+
+#### Database Setup
+
+1. Install and start MySQL
+
+2. Create the database and tables:
+```bash
+mysql -u root -p < backend/database_schema.sql
+```
+
+This will create:
+- Database: `order_tracking`
+- Tables: `orders` and `order_items`
+- Sample data with test orders for customer IDs: `CUST001` and `CUST002`
+
+#### Backend Setup
+
+1. Navigate to backend directory:
+```bash
+cd backend
+```
+
+2. Install dependencies:
+```bash
+npm install
+```
+
+3. Create `.env` file from example:
+```bash
+cp .env.example .env
+```
+
+4. Configure `.env` file:
+```env
+PORT=3001
+NODE_ENV=development
+
+# Database Configuration
+DB_HOST=localhost
+DB_USER=root
+DB_PASSWORD=your_mysql_password
+DB_NAME=order_tracking
+DB_PORT=3306
+
+# Google reCAPTCHA Secret Key
+RECAPTCHA_SECRET_KEY=your_recaptcha_secret_key
+```
+
+5. Start the backend server:
+```bash
+npm start
+# or for development with auto-reload:
+npm run dev
+```
+
+The backend will run on `http://localhost:3001`
+
+#### Frontend Setup
+
+1. Navigate to frontend directory:
+```bash
+cd frontend
+```
+
+2. Install dependencies:
+```bash
+npm install
+```
+
+3. Create `.env` file from example:
+```bash
+cp .env.example .env
+```
+
+4. Configure `.env` file:
+```env
+REACT_APP_API_URL=http://localhost:3001/api
+REACT_APP_RECAPTCHA_SITE_KEY=your_recaptcha_site_key
+```
+
+5. Start the frontend development server:
+```bash
+npm start
+```
+
+The frontend will run on `http://localhost:3000`
+
+## Google reCAPTCHA Setup
+
+1. Go to https://www.google.com/recaptcha/admin
+2. Register a new site with reCAPTCHA v2 (checkbox)
+3. Add `localhost` to the list of domains
+4. Copy the **Site Key** to frontend `.env` as `REACT_APP_RECAPTCHA_SITE_KEY`
+5. Copy the **Secret Key** to backend `.env` as `RECAPTCHA_SECRET_KEY`
+
+## Testing the Application
+
+### Sample Data
+
+The database comes with sample data for testing:
+
+**Customer ID: CUST001**
+- 3 orders with Nike, Adidas, and Puma brands
+
+**Customer ID: CUST002**
+- 2 orders with Reebok and New Balance brands
+
+### Testing Flow
+
+1. Open `http://localhost:3000`
+2. Enter customer ID: `CUST001`
+3. Complete the CAPTCHA
+4. Click "Consultar Pedidos"
+5. You'll see a list of orders
+6. Click on any order ID to view its details
+
+## API Endpoints
+
+### POST `/api/orders/customer`
+Get all orders for a customer (requires CAPTCHA verification)
+
+**Request Body:**
+```json
+{
+  "customerId": "CUST001",
+  "captchaToken": "captcha_token_from_google"
+}
+```
+
+**Response:**
+```json
+{
+  "success": true,
+  "data": [
+    {
+      "id": 1,
+      "marca": "Nike",
+      "status": "shipped",
+      "dataExpedicao": "2025-01-15",
+      "dataEntrega": "2025-01-20"
+    }
+  ],
+  "cached": false
+}
+```
+
+**Note**: The `cached` field indicates whether the data was retrieved from cache (true) or database (false).
+
+### GET `/api/orders/:orderId/items`
+Get order details and items
+
+**Query Parameters:**
+- `customerId`: Customer ID
+
+**Response:**
+```json
+{
+  "success": true,
+  "data": {
+    "order": {
+      "id": 1,
+      "marca": "Nike",
+      "status": "shipped",
+      "dataExpedicao": "2025-01-15",
+      "dataEntrega": "2025-01-20"
+    },
+    "items": [
+      {
+        "id": 1,
+        "productName": "Tênis Nike Air Max",
+        "productCode": "NK-AM-001",
+        "quantity": 10,
+        "unitPrice": "450.00",
+        "totalPrice": "4500.00"
+      }
+    ]
+  }
+}
+```
+
+## Database Schema
+
+### orders table
+- `id` - Primary key
+- `customer_id` - Customer identifier
+- `marca` - Brand name
+- `status` - Order status (pending, processing, shipped, delivered, cancelled)
+- `data_expedicao` - Shipping date
+- `data_entrega` - Delivery date
+- `created_at` - Creation timestamp
+- `updated_at` - Last update timestamp
+
+### order_items table
+- `id` - Primary key
+- `order_id` - Foreign key to orders
+- `product_name` - Product name
+- `product_code` - Product SKU
+- `quantity` - Quantity ordered
+- `unit_price` - Price per unit
+- `total_price` - Total price (quantity × unit_price)
+- `created_at` - Creation timestamp
+
+## Building for Production
+
+### Backend
+```bash
+cd backend
+npm start
+```
+
+### Frontend
+```bash
+cd frontend
+npm run build
+```
+
+The build folder will contain the optimized production build.
+
+## Security Features
+
+- CAPTCHA verification on customer login (frontend + backend)
+- Customer ID validation
+- Order access control (customers can only access their own orders)
+- SQL injection protection via parameterized queries
+- CORS configuration
+- Environment variable protection
+
+## Performance Features
+
+- **In-memory caching**: Order queries are cached for 2 hours to reduce database load
+- **Automatic cache cleanup**: Expired entries are automatically removed every hour
+- **Cache hit/miss logging**: Monitor cache performance in server logs
+- **TTL management**: Cache entries expire after 2 hours and are automatically refreshed on next request
+
+## Future Enhancements
+
+- [ ] Email notifications for order status changes
+- [ ] PDF invoice generation
+- [ ] Real-time order tracking with maps
+- [ ] Order search and filtering
+- [ ] Multi-language support
+- [ ] Admin dashboard
+- [ ] Export orders to CSV/Excel
+
+## License
+
+ISC
+
+## Support
+
+For issues or questions, please contact your development team.
