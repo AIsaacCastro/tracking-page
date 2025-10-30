@@ -48,15 +48,11 @@ class Order {
   // Get order items by order ID
   static async findOrderItems(orderId, customerId) {
     try {
-      // First verify the order belongs to the customer
-      const order = await this.findById(orderId, customerId);
-      if (!order) {
-        return null;
-      }
 
       const [rows] = await pool.query(
         `SELECT
           id,
+          customer_id as customerId,
           order_id as orderId,
           product_name as productName,
           product_code as productCode,
@@ -65,26 +61,13 @@ class Order {
           total_price as totalPrice
         FROM order_items
         WHERE order_id = ?
+        AND customer_id = ?
         ORDER BY id`,
-        [orderId]
+        [orderId, customerId]
       );
       return rows;
     } catch (error) {
       console.error('Error fetching order items:', error);
-      throw error;
-    }
-  }
-
-  // Verify if customer ID exists
-  static async verifyCustomer(customerId) {
-    try {
-      const [rows] = await pool.query(
-        `SELECT COUNT(*) as count FROM orders WHERE customer_id = ?`,
-        [customerId]
-      );
-      return rows[0].count > 0;
-    } catch (error) {
-      console.error('Error verifying customer:', error);
       throw error;
     }
   }

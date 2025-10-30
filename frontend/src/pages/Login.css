@@ -71,6 +71,20 @@
   justify-content: center;
 }
 
+.mock-mode-notice {
+  background: linear-gradient(135deg, #f6d365 0%, #fda085 100%);
+  padding: 12px;
+  border-radius: 6px;
+  text-align: center;
+}
+
+.mock-mode-notice p {
+  margin: 0;
+  color: #fff;
+  font-size: 14px;
+  font-weight: 500;
+}
+
 .error-message {
   background-color: #fee;
   color: #c33;

@@ -2,6 +2,21 @@
 
 A complete order tracking application for B2B sales with customer authentication via CAPTCHA, order listing, and detailed order views.
 
+## 🚀 Quick Start for Development
+
+Want to quickly test the application with mock data? See **[DEV_SETUP.md](./DEV_SETUP.md)** for a 5-minute setup guide.
+
+**TL;DR:**
+```bash
+# Windows
+start-dev.bat
+
+# Mac/Linux
+./start-dev.sh
+```
+
+Then visit `http://localhost:3000` and use customer ID: `CLIENTE123`
+
 ## Features
 
 - **Customer Authentication**: Secure login with Google reCAPTCHA v2
@@ -60,7 +75,8 @@ tracking-page/
     │   │   ├── OrderDetails.js      # Order details page
     │   │   └── OrderDetails.css
     │   ├── services/
-    │   │   └── api.js               # API service
+    │   │   ├── api.js               # API service
+    │   │   └── mockData.js          # Mock data for design review
     │   ├── App.js
     │   ├── App.css
     │   ├── index.js
@@ -243,9 +259,58 @@ The frontend will run on `http://localhost:3000`
 
 ## Testing the Application
 
-### Sample Data
+### Using Mock Data (Design Review Mode)
 
-The database comes with sample data for testing:
+For design review and frontend development without needing the backend or database, you can use mock data:
+
+#### Option 1: Frontend-Only Mock Mode (No Backend Required)
+
+1. Navigate to the frontend directory:
+```bash
+cd frontend
+```
+
+2. Ensure `.env.local` is configured with mock data enabled:
+```bash
+# The file should already exist with this content:
+REACT_APP_USE_MOCK_DATA=true
+REACT_APP_RECAPTCHA_SITE_KEY=mock_key
+```
+
+3. Start the frontend:
+```bash
+npm start
+```
+
+4. Use these test customer IDs:
+   - **CLIENTE123** - 4 orders (Nike, Adidas, Puma, Reebok)
+   - **CLIENTE456** - 2 orders (New Balance, Under Armour)
+
+**Note**: Frontend mock mode hides the CAPTCHA widget but doesn't work with a real backend (backend will reject mock tokens in production).
+
+#### Option 2: Full Stack Mock Mode (Frontend + Backend)
+
+If you need to test the full stack with mock CAPTCHA bypass:
+
+1. **Backend**: Create/update `backend/.env`:
+```bash
+NODE_ENV=development
+BYPASS_CAPTCHA_IN_DEV=true
+# ... other settings
+```
+
+2. **Frontend**: Ensure `frontend/.env.local` has:
+```bash
+REACT_APP_USE_MOCK_DATA=true
+```
+
+3. Start both servers and test with the customer IDs above
+
+**Security Note**: The backend bypass ONLY works when `NODE_ENV=development`. In production, the backend ALWAYS validates CAPTCHA with Google, regardless of frontend settings.
+
+### Sample Data (Database Mode)
+
+When running with the real backend and database, use these customer IDs:
 
 **Customer ID: CUST001**
 - 3 orders with Nike, Adidas, and Puma brands
@@ -256,24 +321,23 @@ The database comes with sample data for testing:
 ### Testing Flow
 
 1. Open `http://localhost:3000`
-2. Enter customer ID: `CUST001`
-3. Complete the CAPTCHA
+2. Enter customer ID: `CUST001` (or `CLIENTE123` for mock data)
+3. Complete the CAPTCHA (skipped in mock mode)
 4. Click "Consultar Pedidos"
 5. You'll see a list of orders
 6. Click on any order ID to view its details
 
 ## API Endpoints
 
-### POST `/api/orders/customer`
+### GET `/api/orders/customer/:customerId`
 Get all orders for a customer (requires CAPTCHA verification)
 
-**Request Body:**
-```json
-{
-  "customerId": "CUST001",
-  "captchaToken": "captcha_token_from_google"
-}
-```
+**Headers:**
+- `X-Captcha-Token`: CAPTCHA token from Google reCAPTCHA
+- `Cache-Control: no-cache` (optional): Bypass cache and fetch fresh data
+
+**Path Parameters:**
+- `customerId`: Customer identifier
 
 **Response:**
 ```json
@@ -292,10 +356,22 @@ Get all orders for a customer (requires CAPTCHA verification)
 }
 ```
 
-**Note**: The `cached` field indicates whether the data was retrieved from cache (true) or database (false).
+**Status Codes:**
+- `200 OK`: Orders found and returned
+- `204 No Content`: No orders found for this customer
+- `400 Bad Request`: Missing CAPTCHA token
+- `500 Internal Server Error`: Server error
+
+**Note**: The `cached` field indicates whether the data was retrieved from cache (true) or database (false). Send `Cache-Control: no-cache` header to force fresh data from database.
 
 ### GET `/api/orders/:orderId/items`
-Get order details and items
+Get order details and items (with caching)
+
+**Headers:**
+- `Cache-Control: no-cache` (optional): Bypass cache and fetch fresh data
+
+**Path Parameters:**
+- `orderId`: Order ID
 
 **Query Parameters:**
 - `customerId`: Customer ID
@@ -322,9 +398,18 @@ Get order details and items
         "totalPrice": "4500.00"
       }
     ]
-  }
+  },
+  "cached": false
 }
 ```
+
+**Status Codes:**
+- `200 OK`: Order details and items returned
+- `404 Not Found`: Order not found or access denied
+- `400 Bad Request`: Missing customer ID
+- `500 Internal Server Error`: Server error
+
+**Note**: This endpoint also supports caching with `Cache-Control: no-cache` header to force fresh data.
 
 ## Database Schema
 
@@ -366,12 +451,35 @@ The build folder will contain the optimized production build.
 
 ## Security Features
 
-- CAPTCHA verification on customer login (frontend + backend)
-- Customer ID validation
-- Order access control (customers can only access their own orders)
-- SQL injection protection via parameterized queries
-- CORS configuration
-- Environment variable protection
+- **CAPTCHA verification**:
+  - Frontend: UX-level check (can be bypassed by client for development)
+  - Backend: SERVER-SIDE enforcement (cannot be bypassed by client)
+  - Production: ALWAYS validates with Google reCAPTCHA API
+  - Development: Optional bypass via server environment variables only
+- **Customer ID validation**: Required for all order queries
+- **Order access control**: Customers can only access their own orders
+- **SQL injection protection**: Parameterized queries throughout
+- **CORS configuration**: Controlled API access
+- **Environment variable protection**: Sensitive keys stored securely
+
+### CAPTCHA Security Model
+
+The application uses a **defense-in-depth** approach for CAPTCHA:
+
+1. **Frontend Mock Mode** (`REACT_APP_USE_MOCK_DATA=true`):
+   - Only affects UI/UX (hides CAPTCHA widget)
+   - Useful for design review and frontend development
+   - **Cannot bypass backend security** - backend still validates
+
+2. **Backend Validation** (ALWAYS ACTIVE in production):
+   - Validates ALL requests with Google reCAPTCHA API
+   - Cannot be bypassed by client-side manipulation
+   - Development bypass requires BOTH:
+     - `NODE_ENV=development` (server environment)
+     - `BYPASS_CAPTCHA_IN_DEV=true` (server environment)
+   - These are SERVER-SIDE settings controlled by deployment, not by users
+
+**Important**: Even if a user modifies their browser to send `mock_token`, the backend will reject it in production mode. The frontend mock mode is purely for development convenience and does not compromise security.
 
 ## Performance Features
 

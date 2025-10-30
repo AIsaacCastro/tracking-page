@@ -4,6 +4,8 @@ import ReCAPTCHA from 'react-google-recaptcha';
 import { getOrders } from '../services/api';
 import './Login.css';
 
+const USE_MOCK_DATA = process.env.REACT_APP_USE_MOCK_DATA === 'true';
+
 const Login = () => {
   const [customerId, setCustomerId] = useState('');
   const [loading, setLoading] = useState(false);
@@ -20,7 +22,8 @@ const Login = () => {
       return;
     }
 
-    const captchaToken = recaptchaRef.current?.getValue();
+    // Skip CAPTCHA validation in mock mode
+    const captchaToken = USE_MOCK_DATA ? 'mock_token' : recaptchaRef.current?.getValue();
     if (!captchaToken) {
       setError('Por favor, complete o CAPTCHA');
       return;
@@ -37,11 +40,15 @@ const Login = () => {
         navigate('/orders', { state: { orders: response.data } });
       } else {
         setError('Nenhum pedido encontrado para este ID');
-        recaptchaRef.current?.reset();
+        if (!USE_MOCK_DATA) {
+          recaptchaRef.current?.reset();
+        }
       }
     } catch (err) {
       setError(err.message || 'Erro ao buscar pedidos. Tente novamente.');
-      recaptchaRef.current?.reset();
+      if (!USE_MOCK_DATA) {
+        recaptchaRef.current?.reset();
+      }
     } finally {
       setLoading(false);
     }
@@ -67,13 +74,21 @@ const Login = () => {
             />
           </div>
 
-          <div className="captcha-container">
-            <ReCAPTCHA
-              ref={recaptchaRef}
-              sitekey={process.env.REACT_APP_RECAPTCHA_SITE_KEY}
-              theme="light"
-            />
-          </div>
+          {!USE_MOCK_DATA && (
+            <div className="captcha-container">
+              <ReCAPTCHA
+                ref={recaptchaRef}
+                sitekey={process.env.REACT_APP_RECAPTCHA_SITE_KEY}
+                theme="light"
+              />
+            </div>
+          )}
+
+          {USE_MOCK_DATA && (
+            <div className="mock-mode-notice">
+              <p>🎨 Modo de design ativo - CAPTCHA desabilitado</p>
+            </div>
+          )}
 
           {error && <div className="error-message">{error}</div>}
 
